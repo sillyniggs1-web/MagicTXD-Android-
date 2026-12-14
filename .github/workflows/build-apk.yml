@@ -48,12 +48,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK (preinstalled on the runner)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(command -v sdkmanager)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0"
+          echo "SDKM=$SDKM" >> "$GITHUB_ENV"
 
       - name: Install NDK and CMake (only if project has native code)
         if: steps.proj.outputs.native == 'true'
-        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+        run: '"$SDKM" "ndk;27.2.12479018" "cmake;3.22.1"'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
