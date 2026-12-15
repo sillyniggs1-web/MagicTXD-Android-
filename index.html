@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PNG to TXD for GTA San Andreas</title>
+<style>
+:root{--bg:#e9eef3;--panel:#fff;--ink:#14202e;--mute:#5b6b7c;--line:#cdd7e1;--acc:#0e6e8c;--accink:#fff;--chip:#dfe8f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--panel:#172633;--ink:#e6eef5;--mute:#93a6b8;--line:#2a3d4e;--acc:#4cc2e0;--accink:#06222d;--chip:#1f3344}}
+:root[data-theme="dark"]{--bg:#0f1a24;--panel:#172633;--ink:#e6eef5;--mute:#93a6b8;--line:#2a3d4e;--acc:#4cc2e0;--accink:#06222d;--chip:#1f3344}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 1.9rem/1.15 "Trebuchet MS",system-ui,sans-serif;margin:8px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 18px}
+.drop{display:block;border:2px dashed var(--acc);border-radius:10px;padding:26px 16px;text-align:center;background:var(--panel);cursor:pointer;font-weight:600}
+.drop.over{background:var(--chip)}
+.drop small{display:block;color:var(--mute);font-weight:400;margin-top:4px}
+.drop input{display:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+@media(max-width:520px){.opts{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--mute)}
+select,input[type=text]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:.95rem}
+#list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.row canvas{width:64px;height:64px;border-radius:4px;background:repeating-conic-gradient(var(--chip) 0 25%,transparent 0 50%) 0 0/12px 12px;object-fit:contain}
+.meta{font-size:.8rem;color:var(--mute);margin-top:3px}
+.rm{background:none;border:0;color:var(--mute);font-size:1.4rem;line-height:1;padding:8px;cursor:pointer}
+button.go{width:100%;font:700 1.05rem "Trebuchet MS",system-ui,sans-serif;background:var(--acc);color:var(--accink);border:0;border-radius:8px;padding:14px;cursor:pointer}
+button.go:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#msg{margin:12px 0 0;color:var(--mute);font-size:.9rem;min-height:1.4em}
+.note{margin-top:22px;font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>PNG to TXD</h1>
+<p class="sub">Build a GTA San Andreas texture dictionary from your images. Everything runs in your browser; nothing is uploaded.</p>
+
+<label class="drop" id="drop">Tap to choose PNGs, or drop them here
+<small>Each image becomes one texture in the TXD</small>
+<input id="file" type="file" accept="image/png,image/*" multiple></label>
+
+<div class="opts">
+<label class="f">Format
+<select id="fmt"><option value="auto">Auto (DXT1, or DXT5 with alpha)</option><option value="dxt1">DXT1 (smallest, 1-bit alpha)</option><option value="dxt5">DXT5 (smooth alpha)</option><option value="dxt3">DXT3 (sharp alpha)</option><option value="argb">Uncompressed 32-bit</option></select></label>
+<label class="f">Size
+<select id="size"><option value="near">Nearest power of 2</option><option value="up">Round up to power of 2</option><option value="keep">Keep original size</option></select></label>
+<label class="f">TXD file name
+<input id="txdname" type="text" value="textures" maxlength="40" autocapitalize="off" spellcheck="false"></label>
+<label class="f">Max size
+<select id="max"><option>256</option><option>512</option><option>1024</option><option>2048</option><option selected>4096</option></select></label>
+</div>
+<label class="chk"><input type="checkbox" id="mips"> Generate mipmaps (your reference TXDs have none)</label>
+
+<div id="list"></div>
+<button class="go" id="go" disabled>Build .txd</button>
+<p id="msg" role="status"></p>
+
+<p class="note">Output matches the TXDs you supplied: Direct3D 9 platform, RenderWare 3.6.0.3, filter 0x1102, device ID 2, one mip level by default. Texture names are limited to 31 characters and are matched by the game without regard to case, but keep them identical to what your DFF materials use.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let items=[];
+const pow2=n=>1<<Math.round(Math.log2(n)), up2=n=>1<<Math.ceil(Math.log2(n));
+function clean(n){return n.replace(/\.[^.]*$/,'').replace(/[^\w\-]/g,'_').slice(0,31)}
+
+async function addFiles(files){
+  for(const f of files){
+    try{
+      const bmp=await createImageBitmap(f);
+      const c=document.createElement('canvas');c.width=c.height=64;
+      const sc=Math.min(64/bmp.width,64/bmp.height),w=bmp.width*sc,h=bmp.height*sc;
+      c.getContext('2d').drawImage(bmp,(64-w)/2,(64-h)/2,w,h);
+      items.push({name:clean(f.name)||'texture',bmp,thumb:c});
+    }catch(e){$('#msg').textContent='Couldn’t read '+f.name+'. Use a PNG, JPG or WebP image.'}
+  }
+  render();
+}
+function render(){
+  const L=$('#list');L.innerHTML='';
+  items.forEach((it,i)=>{
+    const r=document.createElement('div');r.className='row';
+    r.appendChild(it.thumb);
+    const mid=document.createElement('div');
+    const inp=document.createElement('input');inp.type='text';inp.value=it.name;inp.maxLength=31;inp.setAttribute('aria-label','Texture name');
+    inp.autocapitalize='off';inp.spellcheck=false;
+    inp.oninput=()=>{it.name=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,31)};
+    const m=document.createElement('div');m.className='meta';m.textContent=it.bmp.width+' × '+it.bmp.height+' px';
+    mid.append(inp,m);r.appendChild(mid);
+    const b=document.createElement('button');b.className='rm';b.textContent='×';b.setAttribute('aria-label','Remove');
+    b.onclick=()=>{items.splice(i,1);render()};r.appendChild(b);L.appendChild(r);
+  });
+  $('#go').disabled=!items.length;
+}
+$('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+const dz=$('#drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+
+// ---- image helpers
+function getPixels(bmp,W,H){
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(bmp,0,0,W,H);return x.getImageData(0,0,W,H).data;
+}
+function mipChain(px,w,h,count){
+  const L=[{px,w,h}];
+  while(L.length<count){
+    const p=L[L.length-1],nw=Math.max(1,p.w>>1),nh=Math.max(1,p.h>>1),o=new Uint8ClampedArray(nw*nh*4);
+    for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+      const xs=[Math.min(x*2,p.w-1),Math.min(x*2+1,p.w-1)],ys=[Math.min(y*2,p.h-1),Math.min(y*2+1,p.h-1)];
+      for(let c=0;c<4;c++){let s=0;for(const yy of ys)for(const xx of xs)s+=p.px[(yy*p.w+xx)*4+c];o[(y*nw+x)*4+c]=(s+2)>>2}
+    }
+    L.push({px:o,w:nw,h:nh});
+  }
+  return L;
+}
+// ---- DXT encoders
+const e565=(r,g,b)=>(r>>3)<<11|(g>>2)<<5|b>>3;
+const d565=c=>{const r=c>>11&31,g=c>>5&63,b=c&31;return[r<<3|r>>2,g<<2|g>>4,b<<3|b>>2]};
+function colorBlock(px,W,H,bx,by,dst,o,oneBit){
+  const P=[];let mn=[255,255,255],mx=[0,0,0],tr=false,n=0;
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=Math.min(bx*4+i,W-1),y=Math.min(by*4+j,H-1),k=(y*W+x)*4;
+    if(oneBit&&px[k+3]<128){P.push(null);tr=true;continue}
+    const p=[px[k],px[k+1],px[k+2]];P.push(p);n++;
+    for(let c=0;c<3;c++){if(p[c]<mn[c])mn[c]=p[c];if(p[c]>mx[c])mx[c]=p[c]}
+  }
+  if(!n){mn=[0,0,0];mx=[0,0,0]}
+  for(let c=0;c<3;c++){const t=(mx[c]-mn[c])>>4;mx[c]-=t;mn[c]+=t}
+  let c0=e565(...mx),c1=e565(...mn);
+  if(tr){if(c0>c1)[c0,c1]=[c1,c0]}else if(c0<c1)[c0,c1]=[c1,c0];
+  const A=d565(c0),B=d565(c1);
+  const pal=tr?[A,B,A.map((v,i)=>(v+B[i])>>1)]:[A,B,A.map((v,i)=>(2*v+B[i])/3|0),A.map((v,i)=>(v+2*B[i])/3|0)];
+  let bits=0;
+  for(let t=15;t>=0;t--){
+    let idx=3;const p=P[t];
+    if(p){let best=1e9;for(let q=0;q<pal.length;q++){const d=(p[0]-pal[q][0])**2+(p[1]-pal[q][1])**2+(p[2]-pal[q][2])**2;if(d<best){best=d;idx=q}}}
+    bits=((bits<<2)|idx)>>>0;
+  }
+  dst[o]=c0&255;dst[o+1]=c0>>8;dst[o+2]=c1&255;dst[o+3]=c1>>8;
+  dst[o+4]=bits&255;dst[o+5]=bits>>>8&255;dst[o+6]=bits>>>16&255;dst[o+7]=bits>>>24;
+}
+function alphaBlock(px,W,H,bx,by,dst,o){
+  const A=[];let mn=255,mx=0;
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=Math.min(bx*4+i,W-1),y=Math.min(by*4+j,H-1),a=px[(y*W+x)*4+3];
+    A.push(a);if(a<mn)mn=a;if(a>mx)mx=a;
+  }
+  const a0=mx,a1=mn,pal=[a0,a1];
+  if(a0>a1){for(let i=1;i<=6;i++)pal.push(((7-i)*a0+i*a1)/7|0)}
+  else{for(let i=1;i<=4;i++)pal.push(((5-i)*a0+i*a1)/5|0);pal.push(0,255)}
+  let lo=0,hi=0;
+  for(let t=0;t<16;t++){
+    let idx=0,best=1e9;
+    for(let q=0;q<8;q++){const d=Math.abs(A[t]-pal[q]);if(d<best){best=d;idx=q}}
+    if(t<8)lo|=idx<<(3*t);else hi|=idx<<(3*(t-8));
+  }
+  dst[o]=a0;dst[o+1]=a1;
+  dst[o+2]=lo&255;dst[o+3]=lo>>8&255;dst[o+4]=lo>>16&255;
+  dst[o+5]=hi&255;dst[o+6]=hi>>8&255;dst[o+7]=hi>>16&255;
+}
+function alphaBlock3(px,W,H,bx,by,dst,o){
+  for(let t=0;t<16;t++){
+    const x=Math.min(bx*4+(t&3),W-1),y=Math.min(by*4+(t>>2),H-1),v=Math.round(px[(y*W+x)*4+3]/17);
+    dst[o+(t>>1)]|=v<<((t&1)*4);
+  }
+}
+function encodeLevel(L,kind){
+  const {px,w,h}=L;
+  if(kind==='argb'){const o=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){o[i*4]=px[i*4+2];o[i*4+1]=px[i*4+1];o[i*4+2]=px[i*4];o[i*4+3]=px[i*4+3]}return o}
+  const bw=Math.max(1,(w+3)>>2),bh=Math.max(1,(h+3)>>2),d5=kind==='dxt5',d3=kind==='dxt3',bs=(d5||d3)?16:8,o=new Uint8Array(bw*bh*bs);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+    const off=(by*bw+bx)*bs;
+    if(d5||d3){(d5?alphaBlock:alphaBlock3)(px,w,h,bx,by,o,off);colorBlock(px,w,h,bx,by,o,off+8,false)}
+    else colorBlock(px,w,h,bx,by,o,off,true);
+  }
+  return o;
+}
+// ---- TXD writer
+function buildTexture(it,opt){
+  let W=it.bmp.width,H=it.bmp.height;
+  if(opt.size==='near'){W=pow2(W);H=pow2(H)}else if(opt.size==='up'){W=up2(W);H=up2(H)}
+  const cap=opt.max;while(W>cap||H>cap){W=Math.max(1,W>>1);H=Math.max(1,H>>1)}
+  const px=getPixels(it.bmp,W,H);
+  let hasA=false;for(let i=3;i<px.length;i+=4)if(px[i]<255){hasA=true;break}
+  let kind=opt.fmt==='auto'?(hasA?'dxt5':'dxt1'):opt.fmt;
+  const count=opt.mips?Math.floor(Math.log2(Math.max(W,H)))+1:1;
+  const levels=mipChain(px,W,H,count).map(l=>encodeLevel(l,kind));
+  return {name:it.name||'texture',W,H,kind,hasA,levels};
+}
+function buildTXD(texs){
+  const VER=0x1803FFFF;
+  const nat=texs.map(t=>{
+    const lsz=t.levels.reduce((s,l)=>s+4+l.length,0),st=88+lsz;
+    return {t,st,total:12+st+12};
+  });
+  const size=16+nat.reduce((s,n)=>s+12+n.total,0)+12;
+  const buf=new Uint8Array(12+size),dv=new DataView(buf.buffer);let p=0;
+  const hdr=(ty,sz)=>{dv.setUint32(p,ty,true);dv.setUint32(p+4,sz,true);dv.setUint32(p+8,VER,true);p+=12};
+  hdr(0x16,size);hdr(0x01,4);dv.setUint16(p,texs.length,true);dv.setUint16(p+2,2,true);p+=4;
+  for(const n of nat){
+    const t=n.t;hdr(0x15,n.total);hdr(0x01,n.st);
+    const b=p;
+    dv.setUint32(b,9,true);dv.setUint32(b+4,0x1102,true);
+    for(let i=0;i<t.name.length&&i<31;i++)buf[b+8+i]=t.name.charCodeAt(i);
+    const mips=t.levels.length>1?0x8000:0;
+    let rf,fcc,depth,prop;
+    if(t.kind==='dxt1'){rf=0x0200|mips;fcc=[0x44,0x58,0x54,0x31];depth=16;prop=t.hasA?9:8}
+    else if(t.kind==='dxt3'){rf=0x0300|mips;fcc=[0x44,0x58,0x54,0x33];depth=16;prop=9}
+    else if(t.kind==='dxt5'){rf=0x0500|mips;fcc=[0x44,0x58,0x54,0x35];depth=16;prop=9}
+    else{rf=(t.hasA?0x0500:0x0600)|mips;fcc=[t.hasA?21:22,0,0,0];depth=32;prop=t.hasA?1:0}
+    dv.setUint32(b+72,rf,true);buf.set(fcc,b+76);
+    dv.setUint16(b+80,t.W,true);dv.setUint16(b+82,t.H,true);
+    buf[b+84]=depth;buf[b+85]=t.levels.length;buf[b+86]=4;buf[b+87]=prop;
+    p=b+88;
+    for(const l of t.levels){dv.setUint32(p,l.length,true);p+=4;buf.set(l,p);p+=l.length}
+    hdr(0x03,0);
+  }
+  hdr(0x03,0);
+  return buf;
+}
+$('#go').onclick=async()=>{
+  const btn=$('#go'),msg=$('#msg');btn.disabled=true;msg.textContent='Building…';
+  await new Promise(r=>setTimeout(r,30));
+  try{
+    const opt={fmt:$('#fmt').value,size:$('#size').value,max:+$('#max').value,mips:$('#mips').checked};
+    const seen=new Set(),texs=[];
+    for(const it of items){
+      const t=buildTexture(it,opt);
+      let nm=t.name,k=2;while(seen.has(nm.toLowerCase()))nm=t.name.slice(0,28)+'_'+k++;
+      seen.add(nm.toLowerCase());t.name=nm;texs.push(t);
+    }
+    const out=buildTXD(texs);
+    const fn=(clean($('#txdname').value)||'textures')+'.txd';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}));a.download=fn;
+    document.body.appendChild(a);a.click();a.remove();
+    msg.textContent='Built '+fn+' with '+texs.length+' texture'+(texs.length>1?'s':'')+' ('+(out.length/1024).toFixed(1)+' KB): '+texs.map(t=>t.name+' '+t.W+'×'+t.H+' '+t.kind.toUpperCase()).join(', ');
+  }catch(e){msg.textContent='Build failed: '+e.message}
+  btn.disabled=!items.length;
+};
+</script>
+</body>
+</html>
