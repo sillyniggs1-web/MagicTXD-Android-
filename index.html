@@ -3,105 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PNG to TXD for GTA San Andreas</title>
+<title>PNG to TXD (MagicTXD style) for GTA San Andreas</title>
 <style>
-:root{--bg:#e9eef3;--panel:#fff;--ink:#14202e;--mute:#5b6b7c;--line:#cdd7e1;--acc:#0e6e8c;--accink:#fff;--chip:#dfe8f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--panel:#172633;--ink:#e6eef5;--mute:#93a6b8;--line:#2a3d4e;--acc:#4cc2e0;--accink:#06222d;--chip:#1f3344}}
-:root[data-theme="dark"]{--bg:#0f1a24;--panel:#172633;--ink:#e6eef5;--mute:#93a6b8;--line:#2a3d4e;--acc:#4cc2e0;--accink:#06222d;--chip:#1f3344}
+:root{--bg:#0c0c26;--bar:#05051a;--panel:#10103a;--sel:#2b2b86;--ink:#e8e8ff;--mute:#8c8cc0;--line:#26265c;--acc:#f5c518;--btn:#2b2b86;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#e8e9f7;--bar:#d3d5ee;--panel:#f6f6ff;--sel:#b9bcf0;--ink:#12123a;--mute:#585a8c;--line:#c4c6e6;--acc:#9a6b00;--btn:#4a4cc0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
-main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
-h1{font:700 1.9rem/1.15 "Trebuchet MS",system-ui,sans-serif;margin:8px 0 6px;letter-spacing:-.01em}
-.sub{color:var(--mute);margin:0 0 18px}
-.drop{display:block;border:2px dashed var(--acc);border-radius:10px;padding:26px 16px;text-align:center;background:var(--panel);cursor:pointer;font-weight:600}
-.drop.over{background:var(--chip)}
-.drop small{display:block;color:var(--mute);font-weight:400;margin-top:4px}
-.drop input{display:none}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-@media(max-width:520px){.opts{grid-template-columns:1fr}}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--mute)}
-select,input[type=text]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
-.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:.95rem}
-#list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
-.row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
-.row canvas{width:64px;height:64px;border-radius:4px;background:repeating-conic-gradient(var(--chip) 0 25%,transparent 0 50%) 0 0/12px 12px;object-fit:contain}
-.meta{font-size:.8rem;color:var(--mute);margin-top:3px}
-.rm{background:none;border:0;color:var(--mute);font-size:1.4rem;line-height:1;padding:8px;cursor:pointer}
-button.go{width:100%;font:700 1.05rem "Trebuchet MS",system-ui,sans-serif;background:var(--acc);color:var(--accink);border:0;border-radius:8px;padding:14px;cursor:pointer}
-button.go:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#msg{margin:12px 0 0;color:var(--mute);font-size:.9rem;min-height:1.4em}
-.note{margin-top:22px;font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",Tahoma,system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1000px;margin:0 auto;border:1px solid var(--line)}
+.menubar{display:flex;align-items:center;background:var(--bar);position:relative;z-index:5;flex-wrap:wrap}
+.stars{color:var(--acc);padding:0 10px;letter-spacing:2px;font-size:13px}
+.menu{position:relative}
+.menu>button{background:none;border:0;color:var(--ink);font:inherit;padding:9px 12px;cursor:pointer}
+.menu.open>button,.menu>button:hover{background:var(--sel)}
+.dd{display:none;position:absolute;left:0;top:100%;min-width:230px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 18px #0008}
+.menu.open .dd{display:block}
+.dd button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:9px 12px 9px 28px;cursor:pointer;position:relative}
+.dd button:hover{background:var(--sel)}
+.dd button.on::before{content:"✓";position:absolute;left:9px;color:var(--acc)}
+.dd hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.dd small{display:block;padding:6px 12px 2px;color:var(--mute)}
+.ver{margin-left:auto;padding:0 12px;color:var(--mute)}
+.titlebar{display:flex;align-items:center;justify-content:center;gap:2px;padding:6px;background:var(--panel);border-bottom:1px solid var(--line);font-size:18px}
+#txdname{width:11ch;background:none;border:0;border-bottom:1px dashed var(--line);color:var(--ink);font:inherit;text-align:right;padding:0}
+.main{flex:1;display:grid;grid-template-columns:260px 1fr;min-height:0}
+@media(max-width:620px){.main{grid-template-columns:1fr;grid-template-rows:38% 1fr}}
+#list{background:var(--panel);overflow:auto;border-right:1px solid var(--line)}
+.item{padding:7px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.item.sel{background:linear-gradient(90deg,var(--sel),transparent)}
+.nm{font-weight:600;word-break:break-all}
+.sub{color:var(--mute);font-size:12px}
+.view{display:flex;flex-direction:column;min-width:0;min-height:0}
+.pv{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;padding:10px;background:radial-gradient(circle at 50% 40%,#16164f,#07071c 75%)}
+.pv.chk{background:repeating-conic-gradient(#3a3a5e 0 25%,#242444 0 50%) 0 0/20px 20px}
+#pv{max-width:100%;max-height:100%;object-fit:contain}
+.props{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);background:var(--panel)}
+.props input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:inherit;padding:6px 8px}
+.empty{text-align:center;color:var(--mute);padding:20px}
+.empty button{margin-top:10px;background:var(--btn);color:#fff;border:0;padding:10px 16px;font:inherit;cursor:pointer}
+.status{padding:6px 10px;background:var(--bar);color:var(--mute);font-size:12px;min-height:30px;border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 </style>
 </head>
 <body>
-<main>
-<h1>PNG to TXD</h1>
-<p class="sub">Build a GTA San Andreas texture dictionary from your images. Everything runs in your browser; nothing is uploaded.</p>
-
-<label class="drop" id="drop">Tap to choose PNGs, or drop them here
-<small>Each image becomes one texture in the TXD</small>
-<input id="file" type="file" accept="image/png,image/*" multiple></label>
-
-<div class="opts">
-<label class="f">Format
-<select id="fmt"><option value="auto">Auto (DXT1, or DXT5 with alpha)</option><option value="dxt1">DXT1 (smallest, 1-bit alpha)</option><option value="dxt5">DXT5 (smooth alpha)</option><option value="dxt3">DXT3 (sharp alpha)</option><option value="argb">Uncompressed 32-bit</option></select></label>
-<label class="f">Size
-<select id="size"><option value="near">Nearest power of 2</option><option value="up">Round up to power of 2</option><option value="keep">Keep original size</option></select></label>
-<label class="f">TXD file name
-<input id="txdname" type="text" value="textures" maxlength="40" autocapitalize="off" spellcheck="false"></label>
-<label class="f">Max size
-<select id="max"><option>256</option><option>512</option><option>1024</option><option>2048</option><option selected>4096</option></select></label>
+<div class="app">
+<div class="menubar">
+<span class="stars" aria-hidden="true">★★★★★</span>
+<div class="menu"><button>File</button><div class="dd">
+<button data-a="add">Add textures…</button><button data-a="clear">New (clear all)</button></div></div>
+<div class="menu"><button>Edit</button><div class="dd">
+<button data-a="remove">Remove selected texture</button></div></div>
+<div class="menu"><button>Tools</button><div class="dd">
+<small>Compression</small>
+<button data-a="f:auto">Auto (DXT1, DXT5 if alpha)</button><button data-a="f:dxt1">DXT1</button><button data-a="f:dxt3">DXT3</button><button data-a="f:dxt5">DXT5</button><button data-a="f:argb">Uncompressed (32-bit)</button>
+<hr><button data-a="mips">Generate mipmaps</button><button data-a="pow2">Resize to power of 2</button></div></div>
+<div class="menu"><button>Export</button><div class="dd">
+<button data-a="save">Save as .txd</button><button data-a="zip">Save each texture as its own .txd (zip)</button></div></div>
+<div class="menu"><button>View</button><div class="dd"><button data-a="checker">Checkerboard preview</button></div></div>
+<div class="menu"><button>Info</button><div class="dd"><button data-a="about">About this compiler</button></div></div>
+<span class="ver">3.6.0.3</span>
 </div>
-<label class="chk"><input type="checkbox" id="mips"> Generate mipmaps (your reference TXDs have none)</label>
-
+<div class="titlebar"><input id="txdname" value="textures" maxlength="40" autocapitalize="off" spellcheck="false" aria-label="TXD file name"><span>.txd</span></div>
+<div class="main">
 <div id="list"></div>
-<button class="go" id="go" disabled>Build .txd</button>
-<p id="msg" role="status"></p>
-
-<p class="note">Output matches the TXDs you supplied: Direct3D 9 platform, RenderWare 3.6.0.3, filter 0x1102, device ID 2, one mip level by default. Texture names are limited to 31 characters and are matched by the game without regard to case, but keep them identical to what your DFF materials use.</p>
-</main>
+<div class="view">
+<div class="pv chk" id="pvbox"><canvas id="pv" width="1" height="1"></canvas><div class="empty" id="empty">No textures yet.<br>Drop PNG files anywhere, or<br><button data-a="add">Add textures…</button></div></div>
+<div class="props"><span>Name</span><input id="tname" type="text" maxlength="31" autocapitalize="off" spellcheck="false" aria-label="Texture name" disabled></div>
+</div>
+</div>
+<div class="status" id="msg" role="status">Add PNG images, then choose Export > Save as .txd.</div>
+</div>
+<input id="file" type="file" accept="image/png,image/*" multiple hidden>
 <script>
 const $=s=>document.querySelector(s);
-let items=[];
-const pow2=n=>1<<Math.round(Math.log2(n)), up2=n=>1<<Math.ceil(Math.log2(n));
-function clean(n){return n.replace(/\.[^.]*$/,'').replace(/[^\w\-]/g,'_').slice(0,31)}
-
-async function addFiles(files){
-  for(const f of files){
-    try{
-      const bmp=await createImageBitmap(f);
-      const c=document.createElement('canvas');c.width=c.height=64;
-      const sc=Math.min(64/bmp.width,64/bmp.height),w=bmp.width*sc,h=bmp.height*sc;
-      c.getContext('2d').drawImage(bmp,(64-w)/2,(64-h)/2,w,h);
-      items.push({name:clean(f.name)||'texture',bmp,thumb:c});
-    }catch(e){$('#msg').textContent='Couldn’t read '+f.name+'. Use a PNG, JPG or WebP image.'}
-  }
-  render();
-}
-function render(){
-  const L=$('#list');L.innerHTML='';
-  items.forEach((it,i)=>{
-    const r=document.createElement('div');r.className='row';
-    r.appendChild(it.thumb);
-    const mid=document.createElement('div');
-    const inp=document.createElement('input');inp.type='text';inp.value=it.name;inp.maxLength=31;inp.setAttribute('aria-label','Texture name');
-    inp.autocapitalize='off';inp.spellcheck=false;
-    inp.oninput=()=>{it.name=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,31)};
-    const m=document.createElement('div');m.className='meta';m.textContent=it.bmp.width+' × '+it.bmp.height+' px';
-    mid.append(inp,m);r.appendChild(mid);
-    const b=document.createElement('button');b.className='rm';b.textContent='×';b.setAttribute('aria-label','Remove');
-    b.onclick=()=>{items.splice(i,1);render()};r.appendChild(b);L.appendChild(r);
-  });
-  $('#go').disabled=!items.length;
-}
-$('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-const dz=$('#drop');
-['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
-['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
-dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-
+const pow2=n=>1<<Math.round(Math.log2(n)),up2=n=>1<<Math.ceil(Math.log2(n));
+const clean=n=>n.replace(/\.[^.]*$/,'').replace(/[^\w\-]/g,'_').slice(0,31);
+const say=t=>{$('#msg').textContent=t};
+let items=[],sel=-1;const cfg={fmt:'auto',mips:false,pow2:false,checker:true};
 // ---- image helpers
 function getPixels(bmp,W,H){
   const c=document.createElement('canvas');c.width=W;c.height=H;
@@ -225,25 +204,106 @@ function buildTXD(texs){
   hdr(0x03,0);
   return buf;
 }
-$('#go').onclick=async()=>{
-  const btn=$('#go'),msg=$('#msg');btn.disabled=true;msg.textContent='Building…';
-  await new Promise(r=>setTimeout(r,30));
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return ~c>>>0}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),n=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,n,true);h.setUint32(22,n,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,n,true);c.setUint32(24,n,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+n;
+  }
+  const csz=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+  const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let p=0;
+  for(const x of all){out.set(x,p);p+=x.length}
+  return out;
+}
+
+function dims(it){let W=it.bmp.width,H=it.bmp.height;if(cfg.pow2){W=pow2(W);H=pow2(H)}while(W>4096||H>4096){W>>=1;H>>=1}return[W,H]}
+function kind(it){return cfg.fmt==='auto'?(it.hasA?'dxt5':'dxt1'):cfg.fmt}
+function desc(it){const[W,H]=dims(it),k=kind(it),n=cfg.mips?Math.floor(Math.log2(Math.max(W,H)))+1:1;return W+'x'+H+' '+(k==='argb'?(it.hasA?'RGBA':'RGB'):k.toUpperCase())+' '+n+' level'+(n>1?'s':'')}
+async function addFiles(fs){
+  for(const f of fs){
+    try{
+      const bmp=await createImageBitmap(f),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);
+      const d=x.getImageData(0,0,c.width,c.height).data;let a=false;
+      for(let i=3;i<d.length;i+=4)if(d[i]<255){a=true;break}
+      items.push({name:clean(f.name)||'texture',bmp,hasA:a});sel=items.length-1;
+    }catch(e){say('Couldn’t read '+f.name+'. Use a PNG, JPG or WebP image.')}
+  }
+  render();
+}
+function render(){
+  const L=$('#list');L.innerHTML='';
+  items.forEach((it,i)=>{
+    const r=document.createElement('div');r.className='item'+(i===sel?' sel':'');
+    r.innerHTML='<div class="nm"></div><div class="sub"></div>';
+    r.children[0].textContent=it.name;r.children[1].textContent=desc(it);
+    r.onclick=()=>{sel=i;render()};L.appendChild(r);
+  });
+  const it=items[sel],pv=$('#pv');
+  $('#empty').style.display=it?'none':'block';pv.style.display=it?'block':'none';
+  $('#tname').disabled=!it;$('#tname').value=it?it.name:'';
+  if(it){pv.width=it.bmp.width;pv.height=it.bmp.height;const x=pv.getContext('2d');x.clearRect(0,0,pv.width,pv.height);x.drawImage(it.bmp,0,0)}
+  $('#pvbox').classList.toggle('chk',cfg.checker);
+  document.querySelectorAll('.dd button[data-a]').forEach(b=>{
+    const a=b.dataset.a;b.classList.toggle('on',a.startsWith('f:')?cfg.fmt===a.slice(2):(a in cfg?!!cfg[a]:false));
+  });
+}
+$('#tname').oninput=e=>{
+  const it=items[sel];if(!it)return;
+  it.name=e.target.value.replace(/[^\x20-\x7e]/g,'').slice(0,31);
+  const r=$('#list').children[sel];if(r)r.children[0].textContent=it.name;
+};
+function save(data,fn){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+  a.download=fn;document.body.appendChild(a);a.click();a.remove();
+}
+async function exportTxd(each){
+  if(!items.length){say('Add textures first: File > Add textures.');return}
+  say('Building…');await new Promise(r=>setTimeout(r,30));
   try{
-    const opt={fmt:$('#fmt').value,size:$('#size').value,max:+$('#max').value,mips:$('#mips').checked};
+    const opt={fmt:cfg.fmt,size:cfg.pow2?'near':'keep',max:4096,mips:cfg.mips};
     const seen=new Set(),texs=[];
     for(const it of items){
-      const t=buildTexture(it,opt);
-      let nm=t.name,k=2;while(seen.has(nm.toLowerCase()))nm=t.name.slice(0,28)+'_'+k++;
+      const t=buildTexture(it,opt);let nm=t.name,k=2;
+      while(seen.has(nm.toLowerCase()))nm=t.name.slice(0,28)+'_'+k++;
       seen.add(nm.toLowerCase());t.name=nm;texs.push(t);
     }
-    const out=buildTXD(texs);
-    const fn=(clean($('#txdname').value)||'textures')+'.txd';
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}));a.download=fn;
-    document.body.appendChild(a);a.click();a.remove();
-    msg.textContent='Built '+fn+' with '+texs.length+' texture'+(texs.length>1?'s':'')+' ('+(out.length/1024).toFixed(1)+' KB): '+texs.map(t=>t.name+' '+t.W+'×'+t.H+' '+t.kind.toUpperCase()).join(', ');
-  }catch(e){msg.textContent='Build failed: '+e.message}
-  btn.disabled=!items.length;
-};
+    const base=clean($('#txdname').value)||'textures';let fn;
+    if(each&&texs.length>1){fn=base+'.zip';save(makeZip(texs.map(t=>({name:t.name+'.txd',data:buildTXD([t])}))),fn)}
+    else{fn=base+'.txd';save(buildTXD(texs),fn)}
+    say('Saved '+fn+' with '+texs.length+' texture'+(texs.length>1?'s':'')+'.');
+  }catch(e){say('Build failed: '+e.message)}
+}
+function act(a){
+  if(a==='add')$('#file').click();
+  else if(a==='clear'){items=[];sel=-1;say('Cleared.')}
+  else if(a==='remove'){if(items[sel]){items.splice(sel,1);sel=Math.min(sel,items.length-1)}}
+  else if(a==='save')exportTxd(false);
+  else if(a==='zip')exportTxd(true);
+  else if(a.startsWith('f:'))cfg.fmt=a.slice(2);
+  else if(a in cfg)cfg[a]=!cfg[a];
+  else if(a==='about')say('Direct3D 9 TXD, RenderWare 3.6.0.3 (GTA San Andreas), linear filter, wrap addressing, DXT1/DXT3/DXT5 or 32-bit. Runs in your browser; nothing is uploaded.');
+  render();
+}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();closeM();act(b.dataset.a)});
+function closeM(){document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'))}
+document.querySelectorAll('.menu>button').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.parentElement,o=m.classList.contains('open');closeM();if(!o)m.classList.add('open')});
+document.addEventListener('click',closeM);
+$('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+render();
 </script>
 </body>
 </html>
